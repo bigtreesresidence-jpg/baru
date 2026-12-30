@@ -1,0 +1,8 @@
+{
+  "name": "Remix The Big Trees Residence",
+  "description": "Website resmi The Big Trees Residence: Hunian eksklusif 2 lantai di Jl. Raya Soreang - Banjaran, Bandung. Menghadirkan konsep tropical modern dengan promo Free DP, suku bunga KPR 4.25%, dan legalitas terjamin oleh PT. Baraya Cikal Abadi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,410 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'abbadnailunnabhan034@gmail.com';
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 300));
+    }
+
+    function isValidArticleCategory(cat) {
+      return cat in [
+        'Plus Minus Properti',
+        'Beli Sekarang',
+        'Untung Rugi KPR',
+        'Panduan & Legalitas'
+      ];
+    }
+
+    function isValidMediaCategory(cat) {
+      return cat in [
+        'Google Maps & Lokasi',
+        'Video Kawasan',
+        'Denah & Rumah Contoh',
+        'Interior',
+        'Eksterior',
+        'Kawasan',
+        'Gambar Kerja'
+      ];
+    }
+
+    // =========================================================================
+    // Validation Blueprints
+    // =========================================================================
+    function isValidArticle(data, articleId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'category',
+          'summary',
+          'content',
+          'pros',
+          'cons',
+          'coverImage',
+          'readTime',
+          'publishedDate',
+          'orderIndex',
+          'published',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'category',
+          'summary',
+          'content',
+          'pros',
+          'cons',
+          'coverImage',
+          'readTime',
+          'publishedDate',
+          'orderIndex',
+          'published',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == articleId
+        && isValidId(data.id)
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 220
+        && data.category is string
+        && isValidArticleCategory(data.category)
+        && data.summary is string
+        && data.summary.size() >= 10
+        && data.summary.size() <= 600
+        && data.content is string
+        && data.content.size() >= 20
+        && data.content.size() <= 15000
+        && isValidStringList(data.pros, 8)
+        && isValidStringList(data.cons, 8)
+        && data.coverImage is string
+        && data.coverImage.size() >= 1
+        && data.coverImage.size() <= 500
+        && data.readTime is string
+        && data.readTime.size() >= 2
+        && data.readTime.size() <= 40
+        && data.publishedDate is string
+        && data.publishedDate.size() >= 4
+        && data.publishedDate.size() <= 40
+        && data.orderIndex is number
+        && data.orderIndex >= 0
+        && data.orderIndex <= 10000
+        && data.published is bool
+        && data.authorUid is string
+        && data.authorUid == request.auth.uid
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdSenseSettings(data) {
+      return data.keys().hasAll([
+          'enabled',
+          'publisherId',
+          'slotTopBanner',
+          'slotInArticle',
+          'slotBottomBanner',
+          'autoAdsEnabled',
+          'showPreviewPlaceholders',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enabled',
+          'publisherId',
+          'slotTopBanner',
+          'slotInArticle',
+          'slotBottomBanner',
+          'autoAdsEnabled',
+          'showPreviewPlaceholders',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.enabled is bool
+        && data.publisherId is string
+        && data.publisherId.size() <= 40
+        && data.publisherId.matches('^$|^ca-pub-[0-9]{16}$')
+        && data.slotTopBanner is string
+        && data.slotTopBanner.size() <= 32
+        && data.slotTopBanner.matches('^$|^[0-9]{6,20}$')
+        && data.slotInArticle is string
+        && data.slotInArticle.size() <= 32
+        && data.slotInArticle.matches('^$|^[0-9]{6,20}$')
+        && data.slotBottomBanner is string
+        && data.slotBottomBanner.size() <= 32
+        && data.slotBottomBanner.matches('^$|^[0-9]{6,20}$')
+        && data.autoAdsEnabled is bool
+        && data.showPreviewPlaceholders is bool
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() >= 1
+        && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLocationSettings(data) {
+      return data.keys().hasAll([
+          'placeId',
+          'searchQuery',
+          'mapsUrl',
+          'highlightNote',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'placeId',
+          'searchQuery',
+          'mapsUrl',
+          'highlightNote',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.placeId is string
+        && data.placeId.size() <= 200
+        && data.placeId.matches('^$|^[a-zA-Z0-9_\\-]+$')
+        && data.searchQuery is string
+        && data.searchQuery.size() >= 2
+        && data.searchQuery.size() <= 180
+        && data.mapsUrl is string
+        && data.mapsUrl.size() <= 1200
+        && data.mapsUrl.matches('^($|https://.*)$')
+        && data.highlightNote is string
+        && data.highlightNote.size() <= 200
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() >= 1
+        && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data, mediaId) {
+      return data.keys().hasAll([
+          'id',
+          'mediaType',
+          'title',
+          'description',
+          'category',
+          'mediaUrl',
+          'thumbnailUrl',
+          'sourceUrl',
+          'orderIndex',
+          'published',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'mediaType',
+          'title',
+          'description',
+          'category',
+          'mediaUrl',
+          'thumbnailUrl',
+          'sourceUrl',
+          'orderIndex',
+          'published',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == mediaId
+        && isValidId(data.id)
+        && data.mediaType is string
+        && data.mediaType in ['photo', 'video']
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 180
+        && data.description is string
+        && data.description.size() <= 500
+        && data.category is string
+        && isValidMediaCategory(data.category)
+        && data.mediaUrl is string
+        && data.mediaUrl.size() >= 5
+        && data.mediaUrl.size() <= 1200
+        && data.mediaUrl.matches('^(https://|/assets/).*$')
+        && data.thumbnailUrl is string
+        && data.thumbnailUrl.size() <= 1200
+        && data.thumbnailUrl.matches('^($|(https://|/assets/).*)$')
+        && data.sourceUrl is string
+        && data.sourceUrl.size() <= 1200
+        && data.sourceUrl.matches('^($|https://.*)$')
+        && data.orderIndex is number
+        && data.orderIndex >= 0
+        && data.orderIndex <= 10000
+        && data.published is bool
+        && data.authorUid is string
+        && data.authorUid == request.auth.uid
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection: /articles/{articleId}
+    // =========================================================================
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId)
+        && (isVerifiedOwner() || (resource != null && existing().published == true));
+
+      allow list: if isVerifiedOwner() || existing().published == true;
+
+      allow create: if isVerifiedOwner()
+        && isValidId(articleId)
+        && isValidArticle(incoming(), articleId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner()
+        && isValidId(articleId)
+        && isValidArticle(incoming(), articleId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'summary',
+          'content',
+          'pros',
+          'cons',
+          'coverImage',
+          'readTime',
+          'publishedDate',
+          'orderIndex',
+          'published',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner() && isValidId(articleId);
+    }
+
+    // =========================================================================
+    // Collection: /media_items/{mediaId}
+    // =========================================================================
+    match /media_items/{mediaId} {
+      allow get: if isValidId(mediaId)
+        && (isVerifiedOwner() || (resource != null && existing().published == true));
+
+      allow list: if isVerifiedOwner() || existing().published == true;
+
+      allow create: if isVerifiedOwner()
+        && isValidId(mediaId)
+        && isValidMediaItem(incoming(), mediaId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner()
+        && isValidId(mediaId)
+        && isValidMediaItem(incoming(), mediaId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'mediaType',
+          'title',
+          'description',
+          'category',
+          'mediaUrl',
+          'thumbnailUrl',
+          'sourceUrl',
+          'orderIndex',
+          'published',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner() && isValidId(mediaId);
+    }
+
+    // =========================================================================
+    // Collection: /site_settings/{settingId}
+    // =========================================================================
+    match /site_settings/{settingId} {
+      allow get: if settingId in ['adsense', 'location'];
+
+      allow list: if isVerifiedOwner();
+
+      allow create: if isVerifiedOwner()
+        && incoming().updatedAt == request.time
+        && (
+          (settingId == 'adsense' && isValidAdSenseSettings(incoming()))
+          || (settingId == 'location' && isValidLocationSettings(incoming()))
+        );
+
+      allow update: if isVerifiedOwner()
+        && incoming().updatedAt == request.time
+        && (
+          (
+            settingId == 'adsense'
+            && isValidAdSenseSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'enabled',
+              'publisherId',
+              'slotTopBanner',
+              'slotInArticle',
+              'slotBottomBanner',
+              'autoAdsEnabled',
+              'showPreviewPlaceholders',
+              'updatedByUid',
+              'updatedAt'
+            ])
+          )
+          || (
+            settingId == 'location'
+            && isValidLocationSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'placeId',
+              'searchQuery',
+              'mapsUrl',
+              'highlightNote',
+              'updatedByUid',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedOwner() && settingId in ['adsense', 'location'];
+    }
+  }
+}
